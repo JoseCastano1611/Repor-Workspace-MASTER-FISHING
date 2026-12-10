@@ -1,6 +1,6 @@
-<%- include('Partials/head') %>
+<%- include('partials/head') %>
 
-<%- include('Partials/navbar') %>
+<%- include('partials/navbar') %>
 
 
 <div class="container py-5">
@@ -77,6 +77,22 @@
                         </a>
 
 
+                        <% if (usuario.rol === "admin") { %>
+
+                            <a
+                                href="/admin"
+                                class="btn btn-dark btn-lg me-2"
+                            >
+
+                                <i class="bi bi-gear"></i>
+
+                                Panel admin
+
+                            </a>
+
+                        <% } %>
+
+
                         <a
                             href="/logout"
                             class="btn btn-outline-danger btn-lg"
@@ -101,4 +117,4 @@
 </div>
 
 
-<%- include('Partials/footer') %>
+<%- include('partials/footer') %>

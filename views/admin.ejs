@@ -1,0 +1,93 @@
+<%- include('partials/head') %>
+
+<%- include('partials/navbar') %>
+
+
+<div class="container py-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+
+        <h1 class="fw-bold mb-0">PANEL DE ADMINISTRACIÓN</h1>
+
+        <div class="d-flex gap-2">
+
+            <a href="/admin/usuarios" class="btn btn-outline-dark">
+                Ver usuarios
+            </a>
+
+            <a href="/admin/productos/nuevo" class="btn btn-warning">
+                Nuevo producto
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <div class="table-responsive">
+
+        <table class="table align-middle" style="--bs-table-bg: transparent; --bs-table-color: inherit;">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Categoría</th>
+                    <th>Precio</th>
+                    <th></th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <% productos.forEach(p => { %>
+
+                    <tr>
+
+                        <td><%= p.id %></td>
+
+                        <td><%= p.nombre %></td>
+
+                        <td><%= p.categoria %></td>
+
+                        <td>$<%= p.precio.toLocaleString("es-CO") %></td>
+
+                        <td class="text-end">
+
+                            <div class="d-flex gap-2 justify-content-end">
+
+                                <a
+                                    href="/admin/productos/editar/<%= p.id %>"
+                                    class="btn btn-sm btn-outline-dark"
+                                >
+                                    Editar
+                                </a>
+
+                                <form
+                                    action="/admin/productos/eliminar/<%= p.id %>"
+                                    method="POST"
+                                    onsubmit="return confirm('¿Eliminar este producto?');"
+                                >
+                                    <button type="submit" class="btn btn-sm btn-danger">
+                                        Eliminar
+                                    </button>
+                                </form>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                <% }); %>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+
+<%- include('partials/footer') %>

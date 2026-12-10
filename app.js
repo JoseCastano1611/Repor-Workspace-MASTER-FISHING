@@ -29,6 +29,18 @@ app.use(session({
 }));
 
 // ==========================================
+// USUARIO DISPONIBLE EN TODAS LAS VISTAS
+// ==========================================
+
+app.use((req, res, next) => {
+
+    res.locals.sesionUsuario = req.session.usuario || null;
+
+    next();
+
+});
+
+// ==========================================
 // RUTAS
 // ==========================================
 

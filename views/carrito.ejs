@@ -4,7 +4,7 @@
 
 
 <!-- ==========================================
-     TABLA DEL MISMO COLOR DEL FONDO
+     ESTILOS DEL CARRITO
      ========================================== -->
 
 <style>
@@ -15,6 +15,22 @@
         --bs-table-striped-bg: transparent;
         --bs-table-hover-bg: transparent;
         --bs-table-border-color: color-mix(in srgb, currentColor 25%, transparent);
+    }
+
+    .control-cantidad {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .control-cantidad form {
+        margin: 0;
+    }
+
+    .control-cantidad .numero {
+        min-width: 24px;
+        text-align: center;
+        font-weight: bold;
     }
 
 </style>
@@ -53,10 +69,39 @@
                 <% carrito.forEach(p => { %>
 
                     <tr>
+
                         <td><%= p.nombre %></td>
+
                         <td>$<%= p.precio.toLocaleString("es-CO") %></td>
-                        <td><%= p.cantidad %></td>
+
+                        <td>
+
+                            <div class="control-cantidad">
+
+                                <form action="/carrito/restar/<%= p.id %>" method="POST">
+                                    <button
+                                        type="submit"
+                                        class="btn btn-sm btn-outline-dark"
+                                        <%= p.cantidad <= 1 ? "disabled" : "" %>
+                                    >
+                                        −
+                                    </button>
+                                </form>
+
+                                <span class="numero"><%= p.cantidad %></span>
+
+                                <form action="/carrito/sumar/<%= p.id %>" method="POST">
+                                    <button type="submit" class="btn btn-sm btn-outline-dark">
+                                        +
+                                    </button>
+                                </form>
+
+                            </div>
+
+                        </td>
+
                         <td>$<%= (p.precio * p.cantidad).toLocaleString("es-CO") %></td>
+
                         <td>
                             <form action="/carrito/eliminar/<%= p.id %>" method="POST">
                                 <button type="submit" class="btn btn-sm btn-danger">
@@ -64,6 +109,7 @@
                                 </button>
                             </form>
                         </td>
+
                     </tr>
 
                 <% }); %>

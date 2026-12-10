@@ -1,0 +1,71 @@
+<%- include('partials/head') %>
+
+<%- include('partials/navbar') %>
+
+
+<div class="container py-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+
+        <h1 class="fw-bold mb-0">USUARIOS REGISTRADOS</h1>
+
+        <a href="/admin" class="btn btn-outline-dark">
+            Volver al panel
+        </a>
+
+    </div>
+
+
+    <div class="table-responsive">
+
+        <table class="table align-middle" style="--bs-table-bg: transparent; --bs-table-color: inherit;">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Cédula</th>
+                    <th>Nacimiento</th>
+                    <th>Correo</th>
+                    <th>Rol</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <% usuarios.forEach(u => { %>
+
+                    <tr>
+
+                        <td><%= u.id %></td>
+
+                        <td><%= u.nombre %></td>
+
+                        <td><%= u.cedula %></td>
+
+                        <td><%= new Date(u.fecha_nacimiento).toLocaleDateString("es-CO") %></td>
+
+                        <td><%= u.correo %></td>
+
+                        <td>
+
+                            <span class="badge <%= u.rol === 'admin' ? 'bg-warning text-dark' : 'bg-secondary' %>">
+                                <%= u.rol %>
+                            </span>
+
+                        </td>
+
+                    </tr>
+
+                <% }); %>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+
+<%- include('partials/footer') %>

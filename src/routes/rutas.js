@@ -6,6 +6,29 @@ const router = Router();
 
 
 // ==========================================
+// PROTECCIÓN: SOLO ADMINISTRADORES
+// ==========================================
+
+function soloAdmin(req, res, next) {
+
+    if (!req.session.usuario) {
+
+        return res.redirect("/login");
+
+    }
+
+    if (req.session.usuario.rol !== "admin") {
+
+        return res.status(403).send("Acceso denegado: solo administradores.");
+
+    }
+
+    next();
+
+}
+
+
+// ==========================================
 // PÁGINA PRINCIPAL
 // ==========================================
 
@@ -110,7 +133,9 @@ router.post("/registro", async (req, res) => {
     const hash = await bcrypt.hash(password, 10);
 
     await db.query(
-        "INSERT INTO usuarios VALUES (?, ?, ?, ?, ?, ?)",
+        `INSERT INTO usuarios
+        (id, nombre, cedula, fecha_nacimiento, correo, password)
+        VALUES (?, ?, ?, ?, ?, ?)`,
         [siguiente, nombre, cedula, fechaNacimiento, correo, hash]
     );
 
@@ -177,7 +202,8 @@ router.post("/login", async (req, res) => {
     req.session.usuario = {
         id: usuario.id,
         nombre: usuario.nombre,
-        correo: usuario.correo
+        correo: usuario.correo,
+        rol: usuario.rol
     };
 
     res.redirect("/inicio");
@@ -273,6 +299,48 @@ router.get("/carrito", (req, res) => {
 });
 
 
+// ==========================================
+// AUMENTAR Y DISMINUIR CANTIDAD
+// ==========================================
+
+router.post("/carrito/sumar/:id", (req, res) => {
+
+    const id = Number(req.params.id);
+
+    const item = (req.session.carrito || []).find(p => p.id === id);
+
+    if (item) {
+
+        item.cantidad++;
+
+    }
+
+    res.redirect("/carrito");
+
+});
+
+
+router.post("/carrito/restar/:id", (req, res) => {
+
+    const id = Number(req.params.id);
+
+    const item = (req.session.carrito || []).find(p => p.id === id);
+
+    if (item && item.cantidad > 1) {
+
+        item.cantidad--;
+
+    }
+
+    res.redirect("/carrito");
+
+});
+
+
+// ==========================================
+// QUITAR Y VACIAR CARRITO
+// ==========================================
+
 router.post("/carrito/eliminar/:id", (req, res) => {
 
     const id = Number(req.params.id);
@@ -289,6 +357,122 @@ router.post("/carrito/vaciar", (req, res) => {
     req.session.carrito = [];
 
     res.redirect("/carrito");
+
+});
+
+
+// ==========================================
+// ADMINISTRACIÓN: PANEL DE PRODUCTOS
+// ==========================================
+
+router.get("/admin", soloAdmin, async (req, res) => {
+
+    const [productos] = await db.query(
+        "SELECT * FROM productos ORDER BY id"
+    );
+
+    res.render("admin", { productos });
+
+});
+
+
+// ==========================================
+// ADMINISTRACIÓN: NUEVO PRODUCTO
+// ==========================================
+
+router.get("/admin/productos/nuevo", soloAdmin, (req, res) => {
+
+    res.render("admin-producto", { producto: null });
+
+});
+
+
+router.post("/admin/productos/nuevo", soloAdmin, async (req, res) => {
+
+    const { nombre, categoria, precio, descripcion } = req.body;
+
+    const [[{ siguiente }]] = await db.query(
+        "SELECT COALESCE(MAX(id), 0) + 1 AS siguiente FROM productos"
+    );
+
+    await db.query(
+        `INSERT INTO productos
+        (id, nombre, categoria, precio, descripcion)
+        VALUES (?, ?, ?, ?, ?)`,
+        [siguiente, nombre, categoria, Number(precio), descripcion]
+    );
+
+    res.redirect("/admin");
+
+});
+
+
+// ==========================================
+// ADMINISTRACIÓN: EDITAR PRODUCTO
+// ==========================================
+
+router.get("/admin/productos/editar/:id", soloAdmin, async (req, res) => {
+
+    const [filas] = await db.query(
+        "SELECT * FROM productos WHERE id = ?",
+        [Number(req.params.id)]
+    );
+
+    if (filas.length === 0) {
+
+        return res.redirect("/admin");
+
+    }
+
+    res.render("admin-producto", { producto: filas[0] });
+
+});
+
+
+router.post("/admin/productos/editar/:id", soloAdmin, async (req, res) => {
+
+    const { nombre, categoria, precio, descripcion } = req.body;
+
+    await db.query(
+        `UPDATE productos
+        SET nombre = ?, categoria = ?, precio = ?, descripcion = ?
+        WHERE id = ?`,
+        [nombre, categoria, Number(precio), descripcion, Number(req.params.id)]
+    );
+
+    res.redirect("/admin");
+
+});
+
+
+// ==========================================
+// ADMINISTRACIÓN: ELIMINAR PRODUCTO
+// ==========================================
+
+router.post("/admin/productos/eliminar/:id", soloAdmin, async (req, res) => {
+
+    await db.query(
+        "DELETE FROM productos WHERE id = ?",
+        [Number(req.params.id)]
+    );
+
+    res.redirect("/admin");
+
+});
+
+
+// ==========================================
+// ADMINISTRACIÓN: LISTA DE USUARIOS
+// ==========================================
+
+router.get("/admin/usuarios", soloAdmin, async (req, res) => {
+
+    const [usuarios] = await db.query(
+        `SELECT id, nombre, cedula, fecha_nacimiento, correo, rol
+        FROM usuarios ORDER BY id`
+    );
+
+    res.render("admin-usuarios", { usuarios });
 
 });
 
