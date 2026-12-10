@@ -1,12 +1,8 @@
 import { Router } from "express";
+import bcrypt from "bcryptjs";
+import db from "../config/db.js";
 
 const router = Router();
-
-// ==========================================
-// BASE DE DATOS TEMPORAL DE USUARIOS
-// ==========================================
-
-const usuarios = [];
 
 
 // ==========================================
@@ -30,63 +26,14 @@ router.get("/", (req, res) => {
 // PÁGINA DE PRODUCTOS
 // ==========================================
 
-router.get("/productos", (req, res) => {
+router.get("/productos", async (req, res) => {
 
-    const productos = [
+    const [productos] = await db.query("SELECT * FROM productos");
 
-        {
-            nombre: "Okuma Llanos 5.7 ft CASTING",
-            categoria: "Cañas Casting",
-            precio: 180000,
-            descripcion: "Referencia L-C-572H: Longitud 5'7'' (170 cm), Poder Heavy, Piezas 2, Peso lanzado 25-70 gr, Línea 15-30 libras, Guías 8+Tip, Acción Fast, Peso caña 113 gramos."
-        },
+    const cantidadCarrito = (req.session.carrito || [])
+        .reduce((suma, p) => suma + p.cantidad, 0);
 
-        {
-            nombre: "Carrete Shimano Sienna FG4",
-            categoria: "Carretes de spinning",
-            precio: 150000,
-            descripcion: "Referencia SN4000FG: Capacidad de línea Mono 8/240, 10/200, 12/160; capacidad de línea trenzada 15/230, 30/180, 50/120; peso 320 g, relación de engranaje 5.2:1, recuperación por vuelta 80 cm y arrastre máximo de 19 lb."
-        },
-
-        {
-            nombre: "Señuelo Marine Sports Hammer",
-            categoria: "Señuelos",
-            precio: 35000,
-            descripcion: "El señuelo Marine Sports Hammer es un cebo artificial de superficie tipo paseante (zara) diseñado para provocar ataques explosivos de peces depredadores. Referencia Hammer 85: mide 8.5 cm de largo y pesa 11.5 g (13/32 oz)."
-        },
-
-        {
-            nombre: "Línea Trenzada Yo-zuri Superbraid",
-            categoria: "Líneas",
-            precio: 74000,
-            descripcion: "Línea resistente para mejorar el rendimiento de tu equipo. Referencia YZ SB 30LB DG 300YD Dark Green 30lb 0.28mm 0.011 in."
-        },
-
-        {
-            nombre: "Anzuelo VMC DDW Drop Dead Weighted PAQx4",
-            categoria: "Anzuelos",
-            precio: 22000,
-            descripcion: "Referencia DDW1/8#5/0BNPP 5/0 x4 1/8oz."
-        },
-
-        {
-            nombre: "Caja organizadora",
-            categoria: "Accesorios",
-            precio: 45000,
-            descripcion: "Caja práctica para organizar tus accesorios de pesca."
-        }
-
-    ];
-
-
-    console.log(productos);
-
-
-    res.render("productos", {
-
-        productos: productos
-
-    });
+    res.render("productos", { productos, cantidadCarrito });
 
 });
 
@@ -101,27 +48,34 @@ router.get("/nosotros", (req, res) => {
 
 });
 
+
 // ==========================================
 // PÁGINA DE CONTACTO
 // ==========================================
 
 router.get("/contacto", (req, res) => {
+
     res.render("contacto");
+
 });
+
 
 // ==========================================
 // PÁGINA DE REGISTRO
 // ==========================================
 
 router.get("/registro", (req, res) => {
+
     res.render("registro");
+
 });
+
 
 // ==========================================
 // REGISTRO DE USUARIO
 // ==========================================
 
-router.post("/registro", (req, res) => {
+router.post("/registro", async (req, res) => {
 
     const {
         nombre,
@@ -132,65 +86,38 @@ router.post("/registro", (req, res) => {
         confirmarPassword
     } = req.body;
 
-
-    // ==========================================
-    // COMPROBAR CONTRASEÑAS
-    // ==========================================
-
     if (password !== confirmarPassword) {
 
         return res.send("Las contraseñas no coinciden.");
 
     }
 
-
-    // ==========================================
-    // COMPROBAR CORREO EXISTENTE
-    // ==========================================
-
-    const usuarioExistente = usuarios.find(
-        usuario => usuario.correo === correo
+    const [existe] = await db.query(
+        "SELECT id FROM usuarios WHERE correo = ?",
+        [correo]
     );
 
-    if (usuarioExistente) {
+    if (existe.length > 0) {
 
         return res.send("El correo electrónico ya está registrado.");
 
     }
 
+    const [[{ siguiente }]] = await db.query(
+        "SELECT COALESCE(MAX(id), 0) + 1 AS siguiente FROM usuarios"
+    );
 
-    // ==========================================
-    // CREAR USUARIO
-    // ==========================================
+    const hash = await bcrypt.hash(password, 10);
 
-    const nuevoUsuario = {
+    await db.query(
+        "INSERT INTO usuarios VALUES (?, ?, ?, ?, ?, ?)",
+        [siguiente, nombre, cedula, fechaNacimiento, correo, hash]
+    );
 
-        nombre,
-        cedula,
-        fechaNacimiento,
-        correo,
-        password
-
-    };
-
-
-    // ==========================================
-    // GUARDAR USUARIO
-    // ==========================================
-
-    usuarios.push(nuevoUsuario);
-
-
-    console.log("====================================");
-    console.log("USUARIO REGISTRADO");
-    console.log(nuevoUsuario);
-    console.log("TOTAL DE USUARIOS:", usuarios.length);
-    console.log("====================================");
-
-
-    res.send("Usuario registrado correctamente");
+    res.redirect("/login");
 
 });
+
 
 // ==========================================
 // PÁGINA DE INICIO DE SESIÓN
@@ -210,26 +137,16 @@ router.get("/login", (req, res) => {
 // INICIO DE SESIÓN
 // ==========================================
 
-router.post("/login", (req, res) => {
+router.post("/login", async (req, res) => {
 
-    const {
-        correo,
-        password
-    } = req.body;
+    const { correo, password } = req.body;
 
-
-    // ==========================================
-    // BUSCAR USUARIO
-    // ==========================================
-
-    const usuario = usuarios.find(
-        usuario => usuario.correo === correo
+    const [filas] = await db.query(
+        "SELECT * FROM usuarios WHERE correo = ?",
+        [correo]
     );
 
-
-    // ==========================================
-    // COMPROBAR SI EXISTE EL USUARIO
-    // ==========================================
+    const usuario = filas[0];
 
     if (!usuario) {
 
@@ -243,12 +160,9 @@ router.post("/login", (req, res) => {
 
     }
 
+    const valido = await bcrypt.compare(password, usuario.password);
 
-    // ==========================================
-    // COMPROBAR CONTRASEÑA
-    // ==========================================
-
-    if (usuario.password !== password) {
+    if (!valido) {
 
         return res.render("login", {
 
@@ -260,23 +174,121 @@ router.post("/login", (req, res) => {
 
     }
 
+    req.session.usuario = {
+        id: usuario.id,
+        nombre: usuario.nombre,
+        correo: usuario.correo
+    };
 
-    // ==========================================
-    // LOGIN CORRECTO
-    // ==========================================
+    res.redirect("/inicio");
 
-    console.log("====================================");
-    console.log("INICIO DE SESIÓN CORRECTO");
-    console.log("USUARIO:", usuario.nombre);
-    console.log("CORREO:", usuario.correo);
-    console.log("====================================");
+});
 
 
-    res.render("inicio", {
+// ==========================================
+// PÁGINA DE INICIO DEL USUARIO
+// ==========================================
 
-        usuario: usuario
+router.get("/inicio", (req, res) => {
 
-    });
+    if (!req.session.usuario) {
+
+        return res.redirect("/login");
+
+    }
+
+    res.render("inicio", { usuario: req.session.usuario });
+
+});
+
+
+// ==========================================
+// CERRAR SESIÓN
+// ==========================================
+
+router.get("/logout", (req, res) => {
+
+    req.session.destroy(() => res.redirect("/"));
+
+});
+
+
+// ==========================================
+// CARRITO DE COMPRAS
+// ==========================================
+
+router.post("/carrito/agregar/:id", async (req, res) => {
+
+    const id = Number(req.params.id);
+
+    const [filas] = await db.query(
+        "SELECT id, nombre, precio FROM productos WHERE id = ?",
+        [id]
+    );
+
+    if (filas.length === 0) {
+
+        return res.redirect("/productos");
+
+    }
+
+    req.session.carrito = req.session.carrito || [];
+
+    const item = req.session.carrito.find(p => p.id === id);
+
+    if (item) {
+
+        item.cantidad++;
+
+    } else {
+
+        req.session.carrito.push({ ...filas[0], cantidad: 1 });
+
+    }
+
+    const cantidad = req.session.carrito
+        .reduce((suma, p) => suma + p.cantidad, 0);
+
+    if (req.headers.accept?.includes("application/json")) {
+
+        return res.json({ cantidad });
+
+    }
+
+    res.redirect("/carrito");
+
+});
+
+
+router.get("/carrito", (req, res) => {
+
+    const carrito = req.session.carrito || [];
+
+    const total = carrito.reduce(
+        (suma, p) => suma + p.precio * p.cantidad, 0
+    );
+
+    res.render("carrito", { carrito, total });
+
+});
+
+
+router.post("/carrito/eliminar/:id", (req, res) => {
+
+    const id = Number(req.params.id);
+
+    req.session.carrito = (req.session.carrito || []).filter(p => p.id !== id);
+
+    res.redirect("/carrito");
+
+});
+
+
+router.post("/carrito/vaciar", (req, res) => {
+
+    req.session.carrito = [];
+
+    res.redirect("/carrito");
 
 });
 

@@ -625,3 +625,45 @@ footer p {
     color: #E0E0E0;
     line-height: 1.8;
 }
+/* ==========================================
+   ANIMACIÓN DEL PEZ EN EL BOTÓN
+   ========================================== */
+
+.boton-producto {
+    position: relative;
+}
+
+.boton-producto .pez {
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    font-size: 1.5rem;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.boton-producto.pescando .pez {
+    animation: salto-pez 0.9s ease-out;
+}
+
+@keyframes salto-pez {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, 25px) rotate(0deg);
+    }
+    25% {
+        opacity: 1;
+    }
+    55% {
+        opacity: 1;
+        transform: translate(-15%, -45px) rotate(-60deg);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(60%, 15px) rotate(130deg);
+    }
+}
+
+.producto-card {
+    overflow: visible;
+}

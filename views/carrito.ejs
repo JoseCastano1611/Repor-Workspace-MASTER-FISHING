@@ -1,0 +1,98 @@
+<%- include('partials/head') %>
+
+<%- include('partials/navbar') %>
+
+
+<!-- ==========================================
+     TABLA DEL MISMO COLOR DEL FONDO
+     ========================================== -->
+
+<style>
+
+    .table {
+        --bs-table-bg: transparent;
+        --bs-table-color: inherit;
+        --bs-table-striped-bg: transparent;
+        --bs-table-hover-bg: transparent;
+        --bs-table-border-color: color-mix(in srgb, currentColor 25%, transparent);
+    }
+
+</style>
+
+
+<div class="container py-5">
+
+    <h1 class="fw-bold mb-4">TU CARRITO</h1>
+
+    <% if (carrito.length === 0) { %>
+
+        <div class="alert alert-warning">
+            Tu carrito está vacío.
+        </div>
+
+        <a href="/productos" class="btn btn-warning">
+            Ver productos
+        </a>
+
+    <% } else { %>
+
+        <table class="table align-middle">
+
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Precio</th>
+                    <th>Cantidad</th>
+                    <th>Subtotal</th>
+                    <th></th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <% carrito.forEach(p => { %>
+
+                    <tr>
+                        <td><%= p.nombre %></td>
+                        <td>$<%= p.precio.toLocaleString("es-CO") %></td>
+                        <td><%= p.cantidad %></td>
+                        <td>$<%= (p.precio * p.cantidad).toLocaleString("es-CO") %></td>
+                        <td>
+                            <form action="/carrito/eliminar/<%= p.id %>" method="POST">
+                                <button type="submit" class="btn btn-sm btn-danger">
+                                    Quitar
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+
+                <% }); %>
+
+            </tbody>
+
+        </table>
+
+        <h3 class="mb-4">
+            Total: $<%= total.toLocaleString("es-CO") %>
+        </h3>
+
+        <div class="d-flex gap-2">
+
+            <a href="/productos" class="btn btn-outline-dark">
+                Seguir comprando
+            </a>
+
+            <form action="/carrito/vaciar" method="POST">
+                <button type="submit" class="btn btn-outline-danger">
+                    Vaciar carrito
+                </button>
+            </form>
+
+        </div>
+
+    <% } %>
+
+</div>
+
+
+<%- include('partials/footer') %>

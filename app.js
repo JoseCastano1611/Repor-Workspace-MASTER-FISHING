@@ -1,4 +1,5 @@
 import express from "express";
+import session from "express-session";
 import rutas from "./src/routes/rutas.js";
 
 const app = express();
@@ -16,6 +17,16 @@ app.set("view engine", "ejs");
 
 app.use(express.static("public"));
 app.use(express.urlencoded({ extended: true }));
+
+// ==========================================
+// SESIONES
+// ==========================================
+
+app.use(session({
+    secret: "masterfishing_secreto",
+    resave: false,
+    saveUninitialized: true
+}));
 
 // ==========================================
 // RUTAS

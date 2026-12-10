@@ -70,6 +70,16 @@
 
             </p>
 
+
+            <a
+                href="/carrito"
+                class="boton-producto"
+            >
+
+                Ver carrito (<span id="contador"><%= cantidadCarrito %></span>)
+
+            </a>
+
         </div>
 
     </section>
@@ -82,73 +92,86 @@
 
     <section class="catalogo">
 
-    <div class="contenedor">
+        <div class="contenedor">
 
-        <div class="row g-4">
+            <div class="row g-4">
 
-            <% productos.forEach(producto => { %>
+                <% productos.forEach(producto => { %>
 
-                <div class="col-md-6 col-lg-4">
+                    <div class="col-md-6 col-lg-4">
 
-                    <div class="producto-card">
+                        <div class="producto-card">
 
-                        <!-- IMAGEN -->
+                            <!-- IMAGEN -->
 
-                        <div class="producto-imagen">
+                            <div class="producto-imagen">
 
-                            <span>
-                                IMAGEN
-                            </span>
+                                <span>
+                                    IMAGEN
+                                </span>
 
-                        </div>
+                            </div>
 
-                        <!-- INFORMACIÓN -->
+                            <!-- INFORMACIÓN -->
 
-                        <div class="producto-contenido">
-
-
-                            <span class="producto-categoria">
-
-                                <%= producto.categoria %>
-
-                            </span>
+                            <div class="producto-contenido">
 
 
-                            <h2>
+                                <span class="producto-categoria">
 
-                                <%= producto.nombre %>
-
-                            </h2>
-
-
-                            <p>
-
-                                <%= producto.descripcion %>
-
-                            </p>
-
-
-
-                            <!-- PRECIO -->
-
-                            <div class="producto-footer">
-
-
-                                <span class="precio">
-
-                                    $<%= producto.precio.toLocaleString("es-CO") %>
+                                    <%= producto.categoria %>
 
                                 </span>
 
 
-                                <a
-                                    href="#"
-                                    class="boton-producto"
-                                >
+                                <h2>
 
-                                    Ver producto
+                                    <%= producto.nombre %>
 
-                                </a>
+                                </h2>
+
+
+                                <p>
+
+                                    <%= producto.descripcion %>
+
+                                </p>
+
+
+
+                                <!-- PRECIO Y CARRITO -->
+
+                                <div class="producto-footer">
+
+
+                                    <span class="precio">
+
+                                        $<%= producto.precio.toLocaleString("es-CO") %>
+
+                                    </span>
+
+
+                                    <form
+                                        action="/carrito/agregar/<%= producto.id %>"
+                                        method="POST"
+                                        class="form-agregar"
+                                    >
+
+                                        <button
+                                            type="submit"
+                                            class="boton-producto"
+                                        >
+
+                                            Agregar al carrito
+
+                                            <span class="pez">🐟</span>
+
+                                        </button>
+
+                                    </form>
+
+
+                                </div>
 
 
                             </div>
@@ -156,19 +179,16 @@
 
                         </div>
 
-
                     </div>
 
-                </div>
 
+                <% }); %>
 
-            <% }); %>
+            </div>
 
         </div>
 
-    </div>
-
-</section>
+    </section>
 
 
 
@@ -195,6 +215,49 @@
 
     <script
         src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js">
+    </script>
+
+
+
+    <!-- =====================================
+         AGREGAR AL CARRITO SIN SALIR
+    ====================================== -->
+
+    <script>
+
+        document.querySelectorAll(".form-agregar").forEach(form => {
+
+            form.addEventListener("submit", async (e) => {
+
+                e.preventDefault();
+
+                const boton = form.querySelector("button");
+
+                boton.classList.remove("pescando");
+                void boton.offsetWidth;
+                boton.classList.add("pescando");
+
+                try {
+
+                    const resp = await fetch(form.action, {
+                        method: "POST",
+                        headers: { Accept: "application/json" }
+                    });
+
+                    const datos = await resp.json();
+
+                    document.getElementById("contador").textContent = datos.cantidad;
+
+                } catch (error) {
+
+                    form.submit();
+
+                }
+
+            });
+
+        });
+
     </script>
 
 </body>
